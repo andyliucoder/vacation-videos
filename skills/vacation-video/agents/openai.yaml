@@ -1,0 +1,4 @@
+interface:
+  display_name: "Vacation Video"
+  short_description: "Plan and edit vacation films from your media library"
+  default_prompt: "Use $vacation-video to inventory a trip, propose a chronological storyboard, and create a short review cut."

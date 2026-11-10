@@ -1,0 +1,53 @@
+# Local settings, credentials, and OS/editor files
+.DS_Store
+._*
+.idea/
+.vscode/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.aws/
+.ssh/
+
+# Python environments, bytecode, and tool caches
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*-venv/
+.pytest_cache/
+.ruff_cache/
+.cache/
+*.log
+
+# Local trip working files and generated deliverables
+/work/
+/outputs/
+
+# Media, archives, and native editor packages stay local wherever placed.
+*.[mM][pP]4
+*.[mM][oO][vV]
+*.m4v
+*.mkv
+*.avi
+*.mp3
+*.m4a
+*.wav
+*.flac
+*.aac
+*.[jJ][pP][gG]
+*.[jJ][pP][eE][gG]
+*.[pP][nN][gG]
+*.webp
+*.gif
+*.heic
+*.heif
+*.dng
+*.zip
+*.tar
+*.gz
+*.7z
+*.drp
+*.dra/

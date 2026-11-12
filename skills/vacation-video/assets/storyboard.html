@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__TITLE__</title>
+<style>
+body{margin:0;background:#182024;color:#eee;font:16px system-ui}header,main{max-width:1200px;margin:auto;padding:24px}header{position:sticky;top:0;background:#182024f5;z-index:2}h1{margin:0 0 12px}button,input,select{font:inherit}button{padding:6px 12px;margin:4px}a{color:#eac79b}nav a{display:inline-block;margin:5px 15px 5px 0}section{scroll-margin-top:240px}section>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px}.shot{padding:12px;background:#283238;border-radius:8px}.shot.off{opacity:.6}img,video{width:100%;height:190px;object-fit:contain;background:#101619}.meta{color:#bfc8ca;font-size:14px}label{display:block;margin-bottom:10px}.status{color:#eac79b}#error{color:#ffb9a8}
+</style>
+<header><h1>__TITLE__</h1><div id="runtime"></div><div id="error" role="alert"></div>
+<button id="save">Export selections</button><button id="import">Import selections</button><input id="file" type="file" accept="application/json" hidden>
+<label style="display:inline"><input id="only" type="checkbox"> Selected only</label>
+<p class="meta">Choices are saved in this browser. Export selections and rebuild with that file to synchronize the manifest and downstream exports.</p><nav id="contents"></nav></header>
+<main id="shots"></main>
+<script>
+'use strict';
+const DATA=__DATA__, STORAGE=__STORAGE__;
+const ids=DATA.assets.map(a=>a.id), byId=new Map(DATA.assets.map(a=>[a.id,a]));
+let saved={};
+try{saved=JSON.parse(localStorage.getItem(STORAGE)||'{}')}catch(e){}
+const selected=new Set(DATA.assets.filter(a=>Object.hasOwn(saved,a.id)?saved[a.id]:a.selected).map(a=>a.id));
+const error=document.querySelector('#error');
+const mediaURL=value=>value.split('/').map(encodeURIComponent).join('/');
+const quant=n=>Math.floor(Number(n)*DATA.fps+0.50000001);
+const frames=a=>quant(a.trim?a.trim[1]:a.plannedDuration);
+const time=frames=>{const seconds=frames/DATA.fps;return `${Math.floor(seconds/60)}:${(seconds%60).toFixed(1).padStart(4,'0')}`};
+function persist(){try{localStorage.setItem(STORAGE,JSON.stringify(Object.fromEntries(ids.map(id=>[id,selected.has(id)]))))}catch(e){error.textContent='Browser storage unavailable. Export selections to save them.'}}
+function text(tag,value,parent,cls){const el=document.createElement(tag);el.textContent=value;if(cls)el.className=cls;parent.append(el);return el}
+function render(){
+ const main=document.querySelector('#shots'),nav=document.querySelector('#contents');main.replaceChildren();nav.replaceChildren();
+ const cursors={main:0,'return-coda':0};
+ let unassigned=0;
+ for(const s of DATA.sections){
+  const active=!s.optional||s.coda,seq=s.coda?'return-coda':'main';
+  const start=cursors[seq];
+  const count=s.ids.reduce((sum,id)=>{const a=byId.get(id);return sum+(selected.has(id)&&!a.excluded?frames(a):0)},0);
+  if(active)cursors[seq]+=count;else unassigned+=count;
+  const section=document.createElement('section');section.id='section-'+s.id;main.append(section);
+  text('h2',`${s.title} · ${active?time(start):'optional'} · ${time(count)}`,section);
+  const link=document.createElement('a');link.href='#'+section.id;link.textContent=s.title+' '+(active?time(start):'optional');nav.append(link);
+  const grid=document.createElement('div');section.append(grid);let cursor=start;
+  for(const id of s.ids){
+   const a=byId.get(id),on=selected.has(id)&&!a.excluded,position=cursor;if(on&&active)cursor+=frames(a);
+   if(document.querySelector('#only').checked&&!on)continue;
+   const card=document.createElement('article');card.className='shot'+(on?'':' off');grid.append(card);
+   const label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=selected.has(id);check.disabled=Boolean(a.excluded);
+   check.addEventListener('change',()=>{if(check.checked)selected.add(id);else selected.delete(id);persist();render()});label.append(check,document.createTextNode(' '+id+' · '+(a.kind||'')));card.append(label);
+   const proxy=a.proxy||a.preview;
+   if(proxy){const video=document.createElement('video');video.src=mediaURL(proxy);video.controls=true;video.preload='none';if(a.image)video.poster=mediaURL(a.image);card.append(video)}
+   else if(a.image){const image=document.createElement('img');image.src=mediaURL(a.image);image.loading='lazy';image.alt=a.filename||id;card.append(image)}
+   text('p',`${a.time} · ${time(frames(a))}${on&&active?' · '+seq+' '+time(position):''}`,card,'meta');
+   if(a.trim)text('p',`Source: ${a.trim[0]}s + ${a.trim[1]}s`,card,'meta');
+   if(a.reason)text('p',a.reason,card);
+  }
+ }
+ document.querySelector('#runtime').textContent=`Main ${time(cursors.main)}${cursors['return-coda']?' · Separate coda '+time(cursors['return-coda']):''}${unassigned?' · Selected optional shots need a sequence: '+time(unassigned):''}`;
+}
+document.querySelector('#save').onclick=()=>{const blob=new Blob([JSON.stringify({asset_ids:ids,selected:[...selected]},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='selections.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+document.querySelector('#import').onclick=()=>document.querySelector('#file').click();
+document.querySelector('#file').onchange=async e=>{try{const value=JSON.parse(await e.target.files[0].text());if(!Array.isArray(value.asset_ids)||value.asset_ids.length!==ids.length||!ids.every(id=>value.asset_ids.includes(id))||!Array.isArray(value.selected)||!value.selected.every(id=>byId.has(id)))throw Error('Selections belong to a different inventory');selected.clear();value.selected.forEach(id=>selected.add(id));persist();render();error.textContent=''}catch(e){error.textContent=e.message}};
+document.querySelector('#only').onchange=render;
+render();
+</script></html>

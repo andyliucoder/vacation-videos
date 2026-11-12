@@ -114,3 +114,7 @@ SoCal headings were subsequently renamed as supplied by the user, with Balboa Pa
 ## Delivery preference — November 10, 2026
 
 User now prefers scripted direct video rendering over Resolve export: produce a short representative excerpt first, then render the full film after excerpt approval. This supersedes the earlier editor-export default. The skill documents a shared manifest-driven FFmpeg pipeline, accepted preview color, deterministic caching, compact verification and optional Resolve delivery. Plan approval alone does not count as approval of the rendered excerpt. This was a skill-only update: no new excerpt/full movie was rendered and no reusable renderer was implemented in this turn. Existing SoCal deliverables remain current.
+
+## Reusable tools — November 11, 2026
+
+Seven configurable helpers have been extracted into `skills/vacation-video/scripts/` for motion suggestions, transcription, SDR media preparation, titles, storyboard generation, music assembly and FCP7 XML. Their shared schemas and usage are in `skills/vacation-video/references/script-tools.md`. They use explicit local paths and do not depend on historical `work/` scripts. Synthetic integration checks live in the skill's `tests/` directory. Historical scripts and existing trip artifacts remain unchanged. No trip storyboard, media or export was regenerated. A unified excerpt/full-film renderer remains future work.

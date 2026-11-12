@@ -7,8 +7,9 @@ repeated. The reusable workflow lives in [skills/vacation-video](skills/vacation
 Git tracks root project documentation and the reusable skill in `skills/`.
 The `work/` and `outputs/` folders are ignored entirely: trip scripts, edit
 manifests, inventories, media, previews, soundtracks, and exports stay local.
-Move any trip scripts or manifests that should be versioned into a dedicated
-source folder before adding them to Git.
+Reusable tools extracted from trip scripts live in the tracked skill; see
+[script tools](skills/vacation-video/references/script-tools.md) for their inputs,
+dependencies and commands. Trip-specific manifests and media stay local.
 
 This repository is not a backup of trip data. A fresh checkout needs the
 corresponding local working files and media before previews or renders work.

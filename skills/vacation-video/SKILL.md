@@ -46,10 +46,12 @@ Use these as defaults for this user; explicit instructions for a new film overri
 
 ## Useful helpers
 
-These helpers use Python 3's standard library and operate locally:
+The timeline and XML validator use Python 3’s standard library and operate locally:
 
 - `scripts/build_timeline.py MANIFEST --output TIMELINE.json`: quantize selected trims to frames, calculate section/shot positions, and keep return-day codas separate. Accepts the project's `sections` / `assets` manifest shape. Read its `--help` for the fields. Preserve IDs and selection flags when adapting another schema.
 - `scripts/validate_resolve_xml.py Seattle.xml Return-dinner.xml`: check media references, source bounds, contiguous picture edits, link targets, and sequence duration. It does not launch Resolve or prove importer compatibility.
+
+Seven configurable helpers are also bundled: `trim_live_motion.py`, `transcribe.py`, `prepare_media.py`, `build_titles.py`, `build_storyboard.py`, `build_music.py`, and `export_xml.py`. Read [script tools](references/script-tools.md) for shared JSON schemas, dependencies, command examples, browser-selection synchronization, caching and verification limits before using them. They take explicit local paths; no trip-specific data or connection is built in. Keep generated files outside the skill. The storyboard builder preserves browser choices through export/import; synchronize that snapshot before downstream exports. These are reusable building blocks, not yet a complete excerpt/full-film renderer.
 
 For DaVinci Resolve delivery, read [Resolve export](references/resolve-export.md). Native `.drp` creation requires Resolve; do not rename XML to `.drp` or claim an import was tested without opening it in Resolve.
 

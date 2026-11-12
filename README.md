@@ -9,7 +9,9 @@ The `work/` and `outputs/` folders are ignored entirely: trip scripts, edit
 manifests, inventories, media, previews, soundtracks, and exports stay local.
 Reusable tools extracted from trip scripts live in the tracked skill; see
 [script tools](skills/vacation-video/references/script-tools.md) for their inputs,
-dependencies and commands. Trip-specific manifests and media stay local.
+dependencies and commands. The [generic renderer](skills/vacation-video/references/rendering.md)
+uses the same pipeline for preview excerpts and full films. Trip-specific manifests
+and media stay local.
 
 This repository is not a backup of trip data. A fresh checkout needs the
 corresponding local working files and media before previews or renders work.

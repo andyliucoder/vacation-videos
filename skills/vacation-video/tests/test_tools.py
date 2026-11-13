@@ -2,6 +2,7 @@
 
 import array
 import importlib.util
+import json
 import os
 import shutil
 import subprocess
@@ -428,6 +429,51 @@ class ToolIntegration(unittest.TestCase):
             "--output",
             self.root / "bad.json",
             success=False,
+        )
+
+    @unittest.skipUnless(importlib.util.find_spec("PIL"), "requires Pillow")
+    def test_icc_tagged_rgb_still_converts_to_rec709(self):
+        from PIL import Image, ImageCms
+
+        profile = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+        path = self.root / "profiled.png"
+        Image.new("RGB", (120, 90), (80, 145, 210)).save(path, icc_profile=profile)
+        write(self.sources, {"P": {"path": path.name, "kind": "Still photo"}})
+        output = self.root / "profiled-map.json"
+        self.cli(
+            "prepare_media.py",
+            self.sources,
+            "--output-dir",
+            self.root / "profiled",
+            "--output",
+            output,
+            "--width",
+            160,
+            "--height",
+            90,
+            "--still-seconds",
+            0.5,
+        )
+        media = read(output)["P"]
+        self.assertEqual(media["frames"], 15)
+        result = json.loads(
+            subprocess.check_output(
+                [
+                    "ffprobe",
+                    "-v",
+                    "error",
+                    "-show_streams",
+                    "-of",
+                    "json",
+                    media["path"],
+                ]
+            )
+        )["streams"][0]
+        self.assertTrue(
+            all(
+                result.get(k) == "bt709"
+                for k in ["color_space", "color_transfer", "color_primaries"]
+            )
         )
 
     def test_failures_leave_source_unchanged(self):

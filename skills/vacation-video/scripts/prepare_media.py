@@ -26,7 +26,7 @@ def prepare(key, item, a):
         framing=item.get("framing", "blur"),
         crop_x=item.get("crop_x", 0.5),
         crop_y=item.get("crop_y", 0.5),
-        recipe_version=2,
+        recipe_version=3 if item.get("kind") == "Still photo" else 2,
     )
     cache_key = fingerprint(src, settings)
     sidecar = dest.with_suffix(".recipe.json")
@@ -56,7 +56,16 @@ def prepare(key, item, a):
         v.get(k) not in (None, "unknown", "unspecified")
         for k in ("color_space", "color_transfer", "color_primaries")
     ):
-        color = "colorspace=all=bt709,"
+        if v["color_space"] == "gbr":
+            # PNG ICC tags may reach the stream header without reaching decoded frames.
+            # Convert RGB to a known YUV matrix before applying the tagged transfer/primaries.
+            color = (
+                "scale=out_color_matrix=bt709:out_range=tv,format=yuv444p,"
+                f"colorspace=ispace=bt709:iprimaries={v['color_primaries']}:"
+                f"itrc={v['color_transfer']}:all=bt709,"
+            )
+        else:
+            color = "colorspace=all=bt709,"
     framing = item.get("framing", "blur")
     if framing not in ("blur", "fill", "fit"):
         raise ValueError(f"{key}: framing must be blur, fill or fit")

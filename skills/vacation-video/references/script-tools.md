@@ -36,7 +36,7 @@ An input source map uses the same stable IDs:
 
 ```json
 {
-  "A001": {"path": "originals/clip.mov", "kind": "Video"},
+  "A001": {"path": "originals/clip.mov", "kind": "Video", "framing": "fill", "crop_y": 0.7},
   "A002": {"path": "originals/live-photo.mov", "kind": "Live Photo"}
 }
 ```
@@ -60,7 +60,7 @@ Below, `SCRIPTS` denotes the skill's absolute `scripts/` directory; replace the 
 
 Invoke each as `python3 "$SCRIPTS/helper.py" ...`; use `--help` for settings. Width, height and integer FPS are configurable for preparation, titles and XML; use the same values throughout. Defaults are 1920×1080 at 30 fps. Fractional rates are not supported. `build_titles.py` uses each section's subtitle, falling back to its date verbatim; supply the desired wording rather than assuming a month or region.
 
-`prepare_media.py` rejects HDR unless `--tonemap hable` or `--tonemap mobius` is explicitly selected. Preserve the trip's accepted conversion. It uses FFmpeg's automatic display rotation, fits the full picture with a matte, mutes Live Photo sound and retains regular-video sound in stereo. Untagged SDR is assumed Rec.709 and labeled as such in the report; inspect it. Stills become finite clips (`--still-seconds`, default 120); source bounds are checked again at XML export. Cache keys include source path/size/mtime, encoding settings and recipe version; output size/mtime is also checked. If source content changes without size/mtime changes, delete the derived copy/sidecar to force regeneration. Derived title/music outputs regenerate from inputs, never repeatedly attenuate finished stems.
+`prepare_media.py` rejects HDR unless `--tonemap hable` or `--tonemap mobius` is explicitly selected. Preserve the trip's accepted conversion. It uses FFmpeg’s automatic display rotation, mutes Live Photo sound and retains regular-video sound in stereo. Default `framing: "blur"` preserves the complete sharp foreground over a synchronized enlarged/blurred, darker, less saturated copy; matching-aspect sources simply fill the frame. Use `framing: "fill"` for a landscape crop only after reviewing the retained interval for people/details near its boundaries. Optional `crop_x`/`crop_y` in [0,1] position that fixed crop (0 = left/top, 0.5 = center, 1 = right/bottom). Use `framing: "fit"` explicitly for the historical flat matte. Portraits default to full-image blur treatment. Framing and crop anchors are part of the cache recipe; change them to regenerate affected copies. Keep a per-shot review record rather than claiming automatic face/body protection. Untagged SDR is assumed Rec.709 and labeled as such in the report; inspect it. Stills become finite clips (`--still-seconds`, default 120); source bounds are checked again at XML export. Cache keys include source path/size/mtime, encoding settings and recipe version; output size/mtime is also checked. If source content changes without size/mtime changes, delete the derived copy/sidecar to force regeneration. Derived title/music outputs regenerate from inputs, never repeatedly attenuate finished stems.
 
 XML source audio is opt-in with `--source-audio`; it adds unprocessed sound for assets whose kind is `Video`. This is not a dialogue selection or mix. A music guide is not ducked. For final finishing, use reviewed speech intervals and verify combined audio headroom. XML structure, local file paths, media fps/frame counts and bounds are checked; actual Resolve import is not established. This helper creates XML, not a native `.drp`.
 

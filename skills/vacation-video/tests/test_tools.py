@@ -341,6 +341,95 @@ class ToolIntegration(unittest.TestCase):
         self.assertTrue(words)
         self.assertTrue(all(w["start"] <= w["end"] for w in words))
 
+    def test_portrait_blur_preserves_foreground_and_crop_is_explicit(self):
+        portrait = self.root / "portrait.mp4"
+        subprocess.run(
+            [
+                "ffmpeg",
+                "-v",
+                "error",
+                "-f",
+                "lavfi",
+                "-i",
+                "testsrc2=size=90x160:rate=30:duration=1",
+                "-c:v",
+                "libx264",
+                str(portrait),
+            ],
+            check=True,
+        )
+
+        def prepare(mode):
+            write(
+                self.sources,
+                {"P": {"path": portrait.name, "kind": "Live Photo", "framing": mode}},
+            )
+            mapping = self.root / (mode + ".json")
+            self.cli(
+                "prepare_media.py",
+                self.sources,
+                "--output-dir",
+                self.root / mode,
+                "--output",
+                mapping,
+                "--width",
+                160,
+                "--height",
+                90,
+            )
+            item = read(mapping)["P"]
+            self.assertEqual(item["frames"], 30)
+            raw = subprocess.check_output(
+                [
+                    "ffmpeg",
+                    "-v",
+                    "error",
+                    "-i",
+                    item["path"],
+                    "-frames:v",
+                    "1",
+                    "-pix_fmt",
+                    "rgb24",
+                    "-f",
+                    "rawvideo",
+                    "-",
+                ]
+            )
+            return raw, item
+
+        blurred, info = prepare("blur")
+        fitted, _ = prepare("fit")
+        filled, _ = prepare("fill")
+        self.assertEqual(info["framing"], "blur")
+        # The central foreground matches the uncropped fit; side space contains a moving-image backdrop.
+        center = [
+            abs(blurred[(y * 160 + 80) * 3 + c] - fitted[(y * 160 + 80) * 3 + c])
+            for y in range(90)
+            for c in range(3)
+        ]
+        self.assertLess(sum(center) / len(center), 8)
+        flat = [fitted[(y * 160 + 10) * 3] for y in range(90)]
+        difference = [
+            abs(blurred[(y * 160 + 10) * 3 + c] - fitted[(y * 160 + 10) * 3 + c])
+            for y in range(90)
+            for c in range(3)
+        ]
+        self.assertGreater(sum(difference) / len(difference), 15)
+        self.assertLess(max(flat) - min(flat), 5)
+        self.assertNotEqual(blurred, filled)
+        write(
+            self.sources, {"P": {"path": portrait.name, "framing": "fill", "crop_y": 2}}
+        )
+        self.cli(
+            "prepare_media.py",
+            self.sources,
+            "--output-dir",
+            self.root / "invalid",
+            "--output",
+            self.root / "bad.json",
+            success=False,
+        )
+
     def test_failures_leave_source_unchanged(self):
         original = self.media.read_bytes()
         self.cli(
